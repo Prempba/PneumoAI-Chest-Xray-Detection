@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PneumoAI | Model Evaluation Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f3ff;
+            color: #252044;
+            font-family: Arial, sans-serif;
+        }
+
+        /* HEADER */
+
+        .topbar {
+            width: 100%;
+            background: #ffffff;
+            border-bottom: 1px solid #e8e1fa;
+            padding: 20px 4%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 17px;
+        }
+
+        .brand {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .brand-title {
+            font-size: 32px;
+            font-weight: 800;
+            color: #7041c8;
+            letter-spacing: -1px;
+        }
+
+        .brand-subtitle {
+            font-size: 11px;
+            letter-spacing: 2px;
+            font-weight: 700;
+            color: #7770a5;
+        }
+
+        .navlinks {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 28px;
+        }
+
+        .navlinks a {
+            color: #514777;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 700;
+            transition: 0.2s;
+        }
+
+        .navlinks a:hover {
+            color: #7041c8;
+        }
+
+        /* MAIN DASHBOARD */
+
+        .dashboard {
+            width: 100%;
+            max-width: 1700px;
+            padding: 35px 4%;
+            margin: auto;
+        }
+
+        .heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .heading-label {
+            color: #7041c8;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+
+        .heading h1 {
+            font-size: clamp(27px, 3vw, 40px);
+            color: #30205e;
+            margin: 10px 0;
+        }
+
+        .heading p {
+            color: #77718f;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .badge {
+            background: #eee8ff;
+            color: #6336c5;
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        /* SECTION HEADINGS */
+
+        .section-title {
+            font-size: 21px;
+            color: #34235f;
+            margin: 0 0 20px;
+        }
+
+        /* METRIC CARDS */
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: #ffffff;
+            border: 1px solid #e9e3f7;
+            border-radius: 17px;
+            padding: 24px;
+            box-shadow: 0 6px 22px rgba(75, 45, 130, 0.06);
+            min-width: 0;
+            border-top: 4px solid #7951d5;
+        }
+
+        .metric-card .label {
+            color: #77718f;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .metric-card .value {
+            font-size: clamp(25px, 2.5vw, 36px);
+            font-weight: 800;
+            color: #49308c;
+            margin: 13px 0;
+        }
+
+        .metric-card .description {
+            color: #9992ad;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        /* PANELS */
+
+        .panel {
+            background: #ffffff;
+            border: 1px solid #e9e3f7;
+            border-radius: 18px;
+            padding: 26px;
+            margin-bottom: 28px;
+            min-width: 0;
+            box-shadow: 0 6px 22px rgba(75, 45, 130, 0.05);
+        }
+
+        /* CHART */
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 24px;
+        }
+
+        .chart-box {
+            position: relative;
+            width: 100%;
+            height: 420px;
+        }
+
+        .chart-note {
+            color: #88819f;
+            font-size: 13px;
+            margin-top: 15px;
+            line-height: 1.5;
+        }
+
+        /* CONFUSION MATRICES */
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+        }
+
+        .matrix-card {
+            background: #fcfbff;
+            border: 1px solid #e9e3f7;
+            border-radius: 15px;
+            padding: 21px;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        .matrix-card h3 {
+            margin: 0 0 8px;
+            font-size: 18px;
+            color: #49308c;
+        }
+
+        .matrix-subtitle {
+            color: #88819f;
+            font-size: 13px;
+            margin: 0 0 16px;
+            line-height: 1.5;
+        }
+
+        .matrix {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 6px;
+            table-layout: fixed;
+            text-align: center;
+        }
+
+        .matrix th {
+            color: #655b82;
+            font-size: 12px;
+            padding: 8px 4px;
+            border: none;
+        }
+
+        .matrix td {
+            text-align: center;
+            padding: 24px 6px;
+            border: none;
+            border-radius: 10px;
+            font-size: clamp(18px, 2vw, 26px);
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .tn,
+        .tp {
+            background: #d9fbe5;
+            color: #167344;
+        }
+
+        .fp,
+        .fn {
+            background: #ffe1e5;
+            color: #b42336;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin-top: 17px;
+            color: #77718f;
+            font-size: 13px;
+        }
+
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .swatch {
+            width: 13px;
+            height: 13px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .swatch.correct {
+            background: #22c55e;
+        }
+
+        .swatch.incorrect {
+            background: #ef4444;
+        }
+
+        /* PERFORMANCE TABLE */
+
+        .performance-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        .performance-table th,
+        .performance-table td {
+            text-align: center;
+            padding: 16px 12px;
+            border-bottom: 1px solid #eee9f7;
+        }
+
+        .performance-table th {
+            background: #f1edff;
+            color: #554184;
+            font-size: 13px;
+        }
+
+        .performance-table td {
+            color: #514777;
+            font-size: 14px;
+        }
+
+        .performance-table tbody tr:hover {
+            background: #faf8ff;
+        }
+
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        /* HISTORY */
+
+        .empty-history {
+            padding: 22px;
+            border-radius: 12px;
+            background: #f5f2ff;
+            color: #77718f;
+            line-height: 1.6;
+        }
+
+        /* FOOTER */
+
+        .footer {
+            padding: 25px 4%;
+            text-align: center;
+            color: #8982a0;
+            font-size: 13px;
+            border-top: 1px solid #e9e3f7;
+            background: #ffffff;
+        }
+
+        /* RESPONSIVE DESIGN */
+
+        @media (max-width: 1000px) {
+            .metric-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .matrix-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .brand-title {
+                font-size: 27px;
+            }
+
+            .brand-subtitle {
+                font-size: 9px;
+                letter-spacing: 1.3px;
+            }
+
+            .navlinks {
+                gap: 15px;
+            }
+
+            .navlinks a {
+                font-size: 12px;
+            }
+
+            .dashboard {
+                padding: 23px 4%;
+            }
+
+            .metric-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .panel {
+                padding: 17px;
+            }
+
+            .chart-box {
+                height: 340px;
+            }
+
+            .matrix-card {
+                padding: 12px;
+            }
+
+            .matrix td {
+                padding: 18px 4px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="topbar">
+
+    <div class="brand">
+        <span class="brand-title">🩺 PneumoAI</span>
+        <span class="brand-subtitle">
+            AI-POWERED CHEST X-RAY ANALYSIS
+        </span>
+    </div>
+
+    <nav class="navlinks">
+        <a href="{{ url_for('index') }}">Analyze X-ray</a>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('export_history') }}">Export CSV</a>
+    </nav>
+
+</header>
+
+
+<main class="dashboard">
+
+    <!-- DASHBOARD HEADING -->
+
+    <section class="heading">
+
+        <div>
+            <span class="heading-label">MODEL PERFORMANCE</span>
+
+            <h1>Model Evaluation Dashboard</h1>
+
+            <p>
+                Analyse and compare the performance of your trained
+                pneumonia classification models.
+            </p>
+        </div>
+
+        <div class="badge">
+            Research Dashboard
+        </div>
+
+    </section>
+
+
+    {% set model_names = ['ResNet50', 'DenseNet121', 'EfficientNetB0', 'Ensemble'] %}
+{% set ns = namespace(best_accuracy=0) %}
+
+{% for name in model_names %}
+    {% if metrics[name].accuracy > ns.best_accuracy %}
+        {% set ns.best_accuracy = metrics[name].accuracy %}
+    {% endif %}
+{% endfor %}
+
+
+    <!-- PERFORMANCE OVERVIEW -->
+
+    <section>
+
+        <h2 class="section-title">
+            Performance Overview
+        </h2>
+
+        <div class="metric-grid">
+
+            <article class="metric-card">
+
+                <div class="label">
+                    Best Accuracy
+                </div>
+
+                <div class="value">
+                    {{ "%.2f"|format(ns.best_accuracy) }}%
+                </div>
+
+                <div class="description">
+                    Highest recorded test accuracy
+                </div>
+
+            </article>
+
+
+            <article class="metric-card">
+
+                <div class="label">
+                    Models Compared
+                </div>
+
+                <div class="value">
+                    4
+                </div>
+
+                <div class="description">
+                    Three individual models and their ensemble
+                </div>
+
+            </article>
+
+
+            <article class="metric-card">
+
+                <div class="label">
+                    Dataset Test Images
+                </div>
+
+                <div class="value">
+                    624
+                </div>
+
+                <div class="description">
+                    234 normal and 390 pneumonia images
+                </div>
+
+            </article>
+
+
+            <article class="metric-card">
+
+                <div class="label">
+                    Ensemble F1-score
+                </div>
+
+                <div class="value">
+                    {{ "%.2f"|format(metrics['Ensemble'].f1) }}%
+                </div>
+
+                <div class="description">
+                    Recorded ensemble F1-score
+                </div>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- MODEL COMPARISON CHART -->
+
+    <section class="panel">
+
+        <h2 class="section-title">
+            Model Performance Comparison
+        </h2>
+
+        <div class="chart-grid">
+
+            <div class="chart-box">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+
+        </div>
+
+        <p class="chart-note">
+            The graph compares accuracy, precision, recall and F1-score
+            for all four models using the metrics supplied by the backend.
+        </p>
+
+    </section>
+
+
+    <!-- CONFUSION MATRICES -->
+
+    <section class="panel">
+
+        <h2 class="section-title">
+            Confusion Matrices
+        </h2>
+
+        <p class="matrix-subtitle">
+            Rows represent actual classes and columns represent predicted
+            classes. Green cells show correct predictions, while red
+            cells show incorrect predictions.
+        </p>
+
+
+        <div class="matrix-grid">
+
+            {% for name in model_names %}
+
+            {% set cm = confusion[name] %}
+
+            <article class="matrix-card">
+
+                <h3>{{ name }}</h3>
+
+                <p class="matrix-subtitle">
+                    Actual class versus predicted class
+                </p>
+
+                <table class="matrix">
+
+                    <thead>
+                        <tr>
+                            <th>Actual ↓ / Predicted →</th>
+                            <th>Normal</th>
+                            <th>Pneumonia</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <th>Normal</th>
+
+                            <td class="tn">
+                                {{ cm[0][0] }}
+                            </td>
+
+                            <td class="fp">
+                                {{ cm[0][1] }}
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>Pneumonia</th>
+
+                            <td class="fn">
+                                {{ cm[1][0] }}
+                            </td>
+
+                            <td class="tp">
+                                {{ cm[1][1] }}
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+
+        <div class="legend">
+
+            <span>
+                <i class="swatch correct"></i>
+                Correct Predictions
+            </span>
+
+            <span>
+                <i class="swatch incorrect"></i>
+                Incorrect Predictions
+            </span>
+
+        </div>
+
+    </section>
+
+
+    <!-- DETAILED PERFORMANCE TABLE -->
+
+    <section class="panel">
+
+        <h2 class="section-title">
+            Detailed Performance Comparison
+        </h2>
+
+        <div class="table-scroll">
+
+            <table class="performance-table">
+
+                <thead>
+
+                    <tr>
+                        <th>Model</th>
+                        <th>Accuracy</th>
+                        <th>Precision</th>
+                        <th>Recall</th>
+                        <th>F1-score</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for name in model_names %}
+
+                    <tr>
+
+                        <td>
+                            <strong>{{ name }}</strong>
+                        </td>
+
+                        <td>
+                            {{ "%.2f"|format(metrics[name].accuracy) }}%
+                        </td>
+
+                        <td>
+                            {{ "%.2f"|format(metrics[name].precision) }}%
+                        </td>
+
+                        <td>
+                            {{ "%.2f"|format(metrics[name].recall) }}%
+                        </td>
+
+                        <td>
+                            {{ "%.2f"|format(metrics[name].f1) }}%
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- PREDICTION HISTORY -->
+
+    <section class="panel">
+
+        <h2 class="section-title">
+            Prediction History
+        </h2>
+
+        {% if history %}
+
+        <div class="table-scroll">
+
+            <table class="performance-table">
+
+                <thead>
+
+                    <tr>
+                        <th>Date</th>
+                        <th>Filename</th>
+                        <th>ResNet50</th>
+                        <th>DenseNet121</th>
+                        <th>EfficientNetB0</th>
+                        <th>Ensemble</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for item in history %}
+
+                    <tr>
+
+                        <td>
+                            {{ item.created_at }}
+                        </td>
+
+                        <td>
+                            {{ item.filename }}
+                        </td>
+
+                        <td>
+                            {{ item.resnet }}%
+                        </td>
+
+                        <td>
+                            {{ item.densenet }}%
+                        </td>
+
+                        <td>
+                            {{ item.efficientnet }}%
+                        </td>
+
+                        <td>
+                            {{ item.ensemble }}%
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-history">
+            No saved prediction history is available yet.
+        </div>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+
+<footer class="footer">
+
+    PneumoAI · Research and educational use only ·
+    Not a medical diagnosis
+
+</footer>
+
+
+<!-- CHART DATA -->
+
+<script type="application/json" id="metrics-data">
+    {{ metrics | tojson }}
+</script>
+
+
+<!-- CHART.JS -->
+
+<script>
+
+    const modelNames = [
+        "ResNet50",
+        "DenseNet121",
+        "EfficientNetB0",
+        "Ensemble"
+    ];
+
+    const metricsElement =
+        document.getElementById("metrics-data");
+
+    const metricData =
+        JSON.parse(metricsElement.textContent);
+
+
+    new Chart(
+        document.getElementById("comparisonChart"),
+        {
+            type: "bar",
+
+            data: {
+
+                labels: modelNames,
+
+                datasets: [
+
+                    {
+                        label: "Accuracy (%)",
+                        data: modelNames.map(
+                            name => metricData[name].accuracy
+                        ),
+                        backgroundColor: "#7041c8"
+                    },
+
+                    {
+                        label: "Precision (%)",
+                        data: modelNames.map(
+                            name => metricData[name].precision
+                        ),
+                        backgroundColor: "#4263eb"
+                    },
+
+                    {
+                        label: "Recall (%)",
+                        data: modelNames.map(
+                            name => metricData[name].recall
+                        ),
+                        backgroundColor: "#9b72df"
+                    },
+
+                    {
+                        label: "F1-score (%)",
+                        data: modelNames.map(
+                            name => metricData[name].f1
+                        ),
+                        backgroundColor: "#42a5d9"
+                    }
+
+                ]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+                        position: "top"
+                    }
+
+                },
+
+                scales: {
+
+                    y:{
+                        beginAtZero:true,
+                        max:100,
+                        title:{
+                            display:true,
+                            text:"Score(%)"
+                        }
+                    }
+                }
+            }
+        }
+    );
+    </Script>
+    </body>
+    </html>

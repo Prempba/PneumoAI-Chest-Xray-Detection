@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PneumoAI | Chest X-ray Analysis</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--primary:#2563eb;--primary-dark:#1d4ed8;--background:#f4f7fc;--text:#172554;--muted:#64748b;--border:#e2e8f0;--white:#fff;--green:#15803d;--amber:#b45309}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;padding-bottom:105px;background:var(--background);color:var(--text);font-family:"Segoe UI",Arial,sans-serif}a{text-decoration:none}
+.topbar{min-height:75px;padding:12px 6%;background:#fff;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:12px;color:var(--text);font-size:21px;font-weight:800}.brand-mark{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:var(--primary);color:#fff;font-size:23px}.brand small{display:block;margin-top:3px;color:var(--muted);font-size:10px;letter-spacing:1.4px}
+.topbar-status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}.status-dot{width:9px;height:9px;border-radius:50%;background:#22c55e}
+.wrap{width:min(1120px,92%);margin:32px auto}.hero{padding:40px;margin-bottom:25px;border-radius:22px;color:#fff;background:linear-gradient(120deg,#102c63,#2563eb);box-shadow:0 12px 30px rgba(37,99,235,.15)}.hero h1{margin:12px 0;font-size:clamp(30px,5vw,44px)}.hero h1 span{color:#93c5fd}.hero-copy{max-width:650px;color:#dbeafe;line-height:1.7}
+.eyebrow{color:var(--primary);font-size:11px;font-weight:800;letter-spacing:1.5px}.hero .eyebrow{color:#bfdbfe}.grid{display:grid;gap:22px}.main-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{padding:27px;border:1px solid var(--border);border-radius:18px;background:#fff;box-shadow:0 5px 20px rgba(15,23,42,.045)}.card h2,.card h3{color:var(--text)}.muted{color:var(--muted)}.small{font-size:12px}.upload-card{border-top:4px solid var(--primary)}
+.upload-box{min-height:190px;margin:22px 0 12px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border:2px dashed #93b4f5;border-radius:16px;background:#f5f8ff;cursor:pointer;transition:.2s}.upload-box:hover{background:#eaf1ff;border-color:var(--primary)}.upload-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#dbeafe;color:var(--primary);font-size:28px}.upload-box input{max-width:100%;font-size:13px}
+.btn.primary{width:100%;padding:14px 20px;border:0;border-radius:10px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;transition:.2s}.btn.primary:hover{background:var(--primary-dark);transform:translateY(-2px)}
+.model-row{display:flex;align-items:center;gap:13px;padding:15px 0;border-bottom:1px solid var(--border)}.model-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#eaf1ff;color:var(--primary);font-weight:800}.model-row small{display:block;margin-top:4px;color:var(--muted)}.model-tag{margin-left:auto;padding:5px 10px;border-radius:20px;background:#eff6ff;color:var(--primary);font-size:11px}.ensemble-box{margin-top:20px;padding:18px;border:1px solid #bfdbfe;border-radius:13px;background:#eff6ff}.ensemble-box strong{display:block;margin-top:6px;font-size:21px}
+.section-head{margin:30px 0 15px}.result-heading{display:flex;align-items:center;justify-content:space-between;gap:15px}.score-circle{width:105px;height:105px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border:5px solid #bfdbfe;border-radius:50%;background:#eff6ff}.score-circle strong{color:var(--primary);font-size:19px}.score-circle span{color:var(--muted);font-size:11px}
+.chart-box{position:relative;width:100%;height:300px;margin:20px 0}.table-scroll{overflow-x:auto}table{width:100%;margin-top:18px;border-collapse:collapse}th,td{padding:14px;border-bottom:1px solid var(--border);text-align:left}th{background:#f1f5f9;color:var(--text)}
+.visual-card,.gradcam-card,.gradcam-guide{margin-top:25px}.visual-card,.gradcam-card{text-align:center}.preview-image,.gradcam-image{display:block;width:100%;max-width:420px;max-height:320px;height:auto;object-fit:contain;margin:20px auto;border-radius:12px;background:#f1f5f9}.gradcam-card p{max-width:750px;margin:12px auto;line-height:1.7}.gradcam-guide{line-height:1.7}
+.heatmap-legend{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:20px 0}.legend-color{width:13px;height:13px;display:inline-block;margin-right:6px;border-radius:50%}.red-color{background:#ef4444}.yellow-color{background:#facc15}.blue-color{background:#2563eb}
+.alert{margin:18px 0;padding:15px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;line-height:1.6}.alert.error{border-color:#fecaca;background:#fef2f2;color:#991b1b}
+.vote-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}.vote-item{padding:15px;border:1px solid var(--border);border-radius:12px;background:#f8fafc}.vote-item strong{display:block;margin-top:6px;font-size:14px}.status-agree{border-color:#bbf7d0;background:#f0fdf4;color:var(--green)}.status-disagree{border-color:#fed7aa;background:#fff7ed;color:var(--amber)}.vote-summary{margin-top:18px;padding:18px;border-radius:13px;background:#f8fafc;border:1px solid var(--border)}
+footer{padding:25px 10px;color:var(--muted);text-align:center;font-size:13px}
+.bottom-nav{position:fixed;z-index:1000;right:0;bottom:0;left:0;min-height:76px;display:flex;align-items:center;justify-content:center;gap:clamp(30px,10vw,120px);border-top:1px solid var(--border);background:rgba(255,255,255,.98);box-shadow:0 -5px 20px rgba(15,23,42,.07)}
+.bottom-nav-link{min-width:75px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px;color:var(--muted);font-size:22px}.bottom-nav-link small{font-size:12px;font-weight:600}.bottom-nav-link.active,.bottom-nav-link:hover{color:var(--primary)}
+@media(max-width:750px){.main-grid{grid-template-columns:1fr}.hero{padding:25px}.card{padding:20px}.topbar{padding:12px 5%}.topbar-status{font-size:11px}.preview-image,.gradcam-image{max-width:100%;max-height:280px}.heatmap-legend,.vote-grid{grid-template-columns:1fr}.bottom-nav{gap:18px}.bottom-nav-link{min-width:70px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+<a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">P</span><span>PneumoAI<small>CHEST X-RAY RESEARCH</small></span></a>
+<span class="topbar-status"><span class="status-dot"></span>Local AI Research Prototype</span>
+</header>
+
+<main class="wrap">
+<section class="hero">
+<p class="eyebrow">AI-POWERED RESEARCH PROTOTYPE</p>
+<h1>Chest X-ray <span>Analysis</span></h1>
+<p class="hero-copy">Analyze chest X-ray images using three deep-learning models, an average-based ensemble and majority voting.</p>
+</section>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}{% for category, message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}{% endif %}
+{% endwith %}
+
+<section class="grid main-grid">
+<article class="card upload-card">
+<p class="eyebrow">STEP 01</p><h2>Upload an X-ray</h2>
+<p class="muted">Select a chest X-ray image from your device to begin the analysis.</p>
+<form method="POST" action="{{ url_for('predict') }}" enctype="multipart/form-data">
+<label class="upload-box" for="xray">
+<span class="upload-icon">↑</span><strong>Choose X-ray image</strong>
+<span class="muted small">PNG, JPG, JPEG or BMP · Maximum 12 MB</span>
+<input type="file" id="xray" name="file" accept=".png,.jpg,.jpeg,.bmp,image/png,image/jpeg,image/bmp" required>
+</label>
+<p id="fileName" class="muted small">No image selected</p>
+<button class="btn primary" type="submit">Analyze X-ray →</button>
+</form>
+<p class="small muted">Educational use only. This application is not a substitute for professional medical assessment.</p>
+</article>
+
+<article class="card overview-card">
+<p class="eyebrow">STEP 02</p><h2>Models used</h2>
+<div class="model-row"><span class="model-icon">R</span><div><strong>ResNet50</strong><small>Residual neural network</small></div><span class="model-tag">CNN</span></div>
+<div class="model-row"><span class="model-icon">D</span><div><strong>DenseNet121</strong><small>Densely connected network</small></div><span class="model-tag">CNN</span></div>
+<div class="model-row"><span class="model-icon">E</span><div><strong>EfficientNetB0</strong><small>Efficient convolutional network</small></div><span class="model-tag">CNN</span></div>
+<div class="ensemble-box"><span class="muted small">COMBINED ANALYSIS</span><strong>Average + Majority Voting</strong><p class="muted small">The average method combines the three scores. Majority voting counts the three model decisions.</p></div>
+</article>
+</section>
+
+{% if results %}
+<section class="section-head"><p class="eyebrow">ANALYSIS COMPLETE</p><h2>Prediction results</h2></section>
+<section class="card result-card">
+<div class="result-heading"><div><p class="eyebrow">AVERAGE-BASED ENSEMBLE</p><h2>{{ ensemble_label }}</h2></div>
+<div class="score-circle"><strong>{{ '%.2f'|format(ensemble_score) }}%</strong><span>Average score</span></div></div>
+<p class="muted">This is the arithmetic average of the three model output scores. It is not a clinically validated probability of disease.</p>
+<div class="chart-box"><canvas id="predictionChart"></canvas></div>
+<h3>Individual model predictions</h3>
+<div class="table-scroll"><table><thead><tr><th>Model</th><th>Output score</th><th>Prediction category</th></tr></thead><tbody>
+{% for name, value in results.items() %}
+<tr><td>{{ name }}</td><td>{{ '%.2f'|format(value) }}%</td><td>{% if value <= 50 %}Normal{% elif value <= 80 %}Likely pneumonia{% else %}Pneumonia{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+</section>
+
+<section class="card" style="margin-top:25px">
+<p class="eyebrow">SECOND ENSEMBLE METHOD</p><h2>Majority voting prediction</h2>
+<p class="muted">Each model casts one vote. A score above 50% casts a Pneumonia vote; a score of 50% or below casts a Normal vote.</p>
+<div class="vote-grid">
+{% for name, vote in majority_votes.items() %}<div class="vote-item"><span class="muted small">{{ name }}</span><strong>{{ vote }}</strong></div>{% endfor %}
+</div>
+<div class="vote-summary"><h3 style="margin-top:0">Majority result: {{ majority_prediction }}</h3>
+<p class="muted" style="margin-bottom:0">Pneumonia votes: <strong>{{ pneumonia_votes }} out of 3</strong> · Normal votes: <strong>{{ 3 - pneumonia_votes }} out of 3</strong></p></div>
+<div class="alert {% if methods_agree %}status-agree{% else %}status-disagree{% endif %}"><strong>Comparison:</strong> {{ agreement_message }}</div>
+</section>
+{% endif %}
+
+{% if image_data %}
+<section class="card visual-card"><p class="eyebrow">ORIGINAL IMAGE</p><h2>Uploaded chest X-ray</h2><p class="muted">The image used for model analysis.</p>
+<img class="preview-image" src="data:image/png;base64,{{ image_data }}" alt="Uploaded chest X-ray"></section>
+{% endif %}
+
+{% if gradcam_images and gradcam_images.get('Ensemble') %}
+<section class="section-head"><p class="eyebrow">MODEL INTERPRETABILITY</p><h2>Ensemble visual explanation</h2><p class="muted">One combined Grad-CAM visualization from all three models.</p></section>
+<section class="card gradcam-card"><h3>Ensemble Grad-CAM heatmap</h3>
+<img class="gradcam-image" src="data:image/png;base64,{{ gradcam_images['Ensemble'] }}" alt="Combined ensemble Grad-CAM heatmap">
+<h4>What does this heatmap show?</h4>
+<p>The heatmap is created by averaging the normalized Grad-CAM maps generated from ResNet50, DenseNet121 and EfficientNetB0. It highlights image regions that influenced the models' pneumonia-class outputs.</p>
+<p class="muted small">This is a combined visualization, not a separate fourth trained model. Highlighted areas are not confirmed locations of infection.</p>
+</section>
+<section class="card gradcam-guide"><p class="eyebrow">HEATMAP GUIDE</p><h3>Understanding the colours</h3>
+<div class="heatmap-legend">
+<div><span class="legend-color red-color"></span><strong>Red</strong><p class="muted small">Stronger activation in the displayed map.</p></div>
+<div><span class="legend-color yellow-color"></span><strong>Yellow</strong><p class="muted small">Intermediate activation.</p></div>
+<div><span class="legend-color blue-color"></span><strong>Blue</strong><p class="muted small">Lower activation.</p></div>
+</div>
+<h3>How does Grad-CAM work?</h3>
+<p class="muted">Grad-CAM uses gradients and feature maps from a neural network to highlight image regions that influenced its output. The coloured heatmap is overlaid on the original X-ray for visual interpretation.</p>
+<div class="alert"><strong>Important:</strong> A highlighted region does not automatically indicate pneumonia. Grad-CAM explains model attention; it does not confirm a medical diagnosis.</div>
+</section>
+{% endif %}
+
+<div class="alert"><strong>Research disclaimer:</strong> PneumoAI is a student research prototype. Its scores and visual explanations should not be used to diagnose or treat any medical condition. Consult a qualified medical professional for clinical interpretation.</div>
+<footer><strong>PneumoAI</strong> · Chest X-ray Classification Research</footer>
+</main>
+
+<nav class="bottom-nav" aria-label="Main navigation">
+<a class="bottom-nav-link active" href="{{ url_for('index') }}"><span>⌂</span><small>Analyze</small></a>
+<a class="bottom-nav-link" href="{{ url_for('dashboard') }}"><span>▦</span><small>Dashboard</small></a>
+<a class="bottom-nav-link" href="{{ url_for('export_history') }}"><span>⇩</span><small>Export CSV</small></a>
+</nav>
+
+{% if results %}
+<script type="application/json" id="chart-labels">{{ results.keys() | list | tojson }}</script>
+<script type="application/json" id="chart-scores">{{ results.values() | list | tojson }}</script>
+{% endif %}
+
+<script id="ensemble-score" type="application/json">
+    {{ ensemble_score | tojson }}
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Display selected image filename
+    const input = document.getElementById("xray");
+    const fileName = document.getElementById("fileName");
+
+    if (input && fileName) {
+        input.addEventListener("change", function () {
+            fileName.textContent = input.files.length
+                ? input.files[0].name
+                : "No image selected";
+        });
+    }
+
+    // Prediction chart
+    const canvas = document.getElementById("predictionChart");
+    const labelsNode = document.getElementById("chart-labels");
+    const scoresNode = document.getElementById("chart-scores");
+    const ensembleNode = document.getElementById("ensemble-score");
+
+    if (
+        canvas &&
+        labelsNode &&
+        scoresNode &&
+        ensembleNode &&
+        typeof Chart !== "undefined"
+    ) {
+        const labels = JSON.parse(labelsNode.textContent);
+        const scores = JSON.parse(scoresNode.textContent);
+        const ensembleScore = JSON.parse(ensembleNode.textContent);
+
+        if (ensembleScore !== null && Number.isFinite(Number(ensembleScore))) {
+            labels.push("Average ensemble");
+            scores.push(Number(ensembleScore));
+        }
+
+        new Chart(canvas, {
+            type: "bar",
+
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Model output (%)",
+                    data: scores,
+                    backgroundColor: [
+                        "#60a5fa",
+                        "#3b82f6",
+                        "#2563eb",
+                        "#102c63"
+                    ],
+                    borderRadius: 8,
+                    borderWidth: 0
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: {
+                            display: true,
+                            text: "Output score (%)"
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+
+</body>
+</html>

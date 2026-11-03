@@ -1,0 +1,11 @@
+ENSEMBLE EVALUATION RESULTS
+===================================
+Accuracy: 89.42%
+Precision: 90.10%
+Recall: 93.33%
+F1-score: 91.69%
+ROC-AUC: 0.9579
+
+Confusion Matrix:
+[[194  40]
+ [ 26 364]]

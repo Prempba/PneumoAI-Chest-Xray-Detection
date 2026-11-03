@@ -1,0 +1,23 @@
+# Python environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Dataset
+dataset/
+
+# Model files
+models/*.keras
+models/*.h5
+
+# Generated results
+results/uploads/
+results/gradcam/
+
+# Database
+*.db
+
+# Temporary files
+*.log
+.DS_Store
